@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Jadwal Harian - Studi</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #0d0d0d, #111827, #1a1a1a);
+      color: #fff;
+      margin: 0;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      animation: fadeIn 1s ease;
+    }
+
+    header img {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #f05454;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      color: #60a5fa;
+      text-shadow: 0 0 12px rgba(96,165,250,0.6);
+    }
+
+    h2 {
+      text-align: center;
+      margin: 40px 0 20px;
+      color: #f05454;
+      text-shadow: 0 0 8px rgba(240,84,84,0.6);
+      animation: fadeUp 1s ease;
+    }
+
+    table {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto 40px;
+      border-collapse: collapse;
+      background: rgba(20, 20, 30, 0.9);
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+      border-radius: 8px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeUp 0.8s ease forwards;
+    }
+
+    th, td {
+      padding: 14px 12px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: #1f2937;
+      color: #f05454;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    tr:hover td {
+      background: rgba(240,84,84,0.08);
+      transition: background 0.2s ease;
+    }
+
+    td.status {
+      cursor: pointer;
+      font-size: 1.2rem;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+
+    td.status:hover {
+      transform: scale(1.2);
+      color: #60a5fa;
+    }
+
+    input.expense {
+      width: 90%;
+      padding: 6px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+      text-align: center;
+      font-size: 0.9rem;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      transition: background 0.3s ease;
+    }
+    input.expense:focus {
+      background: rgba(255,255,255,0.2);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 1.1rem;
+      margin: 40px 0 20px;
+      padding: 15px;
+      background: rgba(15,15,25,0.8);
+      border-radius: 8px;
+      color: #60a5fa;
+      font-weight: bold;
+      box-shadow: 0 0 15px rgba(0,0,0,0.6);
+      animation: fadeIn 1s ease;
+    }
+
+    .reset-btn {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #f05454;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+    .reset-btn:hover {
+      background: #d94343;
+      transform: scale(0.95);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: tr;anslateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="foto.png" alt="Foto Profil">
+    <h1>📅 Jadwal Harian - Studi</h1>
+    <p>Kelas 11 SMK Perfilman</p>
+  </header>
+
+  <div id="scheduleContainer"></div>
+
+  <footer>
+    Total Pengeluaran sampai 5 Oktober: Rp <span id="totalExpense">0</span><br>
+    <button class="reset-btn" id="resetBtn">🔄 Reset Jadwal</button>
+  </footer>
+
+  <script>
+    const dates = [
+      "27 September, Jumat",
+      "28 September, Sabtu",
+      "29 September, Minggu",
+      "30 September, Senin",
+      "1 Oktober, Selasa",
+      "2 Oktober, Rabu",
+      "3 Oktober, Kamis",
+      "4 Oktober, Jumat",
+      "5 Oktober, Sabtu"
+    ];
+
+    const activities = [
+      { time: "07.00 - 15.00", activity: "Sekolah" },
+      { time: "15.30 - 17.00", activity: "Pegang HP / Aktivitas lain" },
+      { time: "19.30 - 21.30", activity: "Menulis Novel / Tugas sekolah" },
+      { time: "21.30 - 22.00", activity: "Evaluasi & Persiapan tidur" },
+      { time: "22.00+", activity: "Istirahat" }
+    ];
+
+    const container = document.getElementById("scheduleContainer");
+    const totalExpenseEl = document.getElementById("totalExpense");
+    const resetBtn = document.getElementById("resetBtn");
+
+    // Load saved data
+    const savedData = JSON.parse(localStorage.getItem("scheduleData")) || {};
+
+    dates.forEach((date, dayIndex) => {
+      const caption = document.createElement("h2");
+      caption.textContent = date;
+      container.appendChild(caption);
+
+      const table = document.createElement("table");
+
+      let header = `
+        <tr>
+          <th>Waktu</th>
+          <th>Kegiatan</th>
+          <th>Status</th>
+          <th>Pengeluaran Hari Ini (Rp)</th>
+        </tr>
+      `;
+
+      let rows = activities.map((a, actIndex) => {
+        let savedStatus = savedData?.[dayIndex]?.[actIndex]?.status || "⬜";
+        let savedExpense = savedData?.[dayIndex]?.[actIndex]?.expense || 0;
+
+        return `
+          <tr>
+            <td>${a.time}</td>
+            <td>${a.activity}</td>
+            <td class="status" data-day="${dayIndex}" data-activity="${actIndex}">${savedStatus}</td>
+            <td><input type="number" class="expense" data-day="${dayIndex}" data-activity="${actIndex}" value="${savedExpense}"></td>
+          </tr>
+        `;
+      }).join("");
+
+      table.innerHTML = header + rows;
+      container.appendChild(table);
+    });
+
+    // Save function
+    function saveData() {
+      const data = {};
+      dates.forEach((_, dayIndex) => {
+        data[dayIndex] = {};
+        activities.forEach((_, actIndex) => {
+          const statusEl = document.querySelector(`.status[data-day="${dayIndex}"][data-activity="${actIndex}"]`);
+          const expenseEl = document.querySelector(`.expense[data-day="${dayIndex}"][data-activity="${actIndex}"]`);
+          data[dayIndex][actIndex] = {
+            status: statusEl.textContent,
+            expense: expenseEl.value
+          };
+        });
+      });
+      localStorage.setItem("scheduleData", JSON.stringify(data));
+      calculateTotal();
+    }
+
+    // Toggle status ⬜ → ✅ → ❌ → ⬜
+    container.addEventListener("click", e => {
+      if (e.target.classList.contains("status")) {
+        if (e.target.textContent === "⬜") e.target.textContent = "✅";
+        else if (e.target.textContent === "✅") e.target.textContent = "❌";
+        else e.target.textContent = "⬜";
+        saveData();
+      }
+    });
+
+    // Hitung total pengeluaran
+    function calculateTotal() {
+      let total = 0;
+      document.querySelectorAll(".expense").forEach(input => {
+        total += parseInt(input.value) || 0;
+      });
+      totalExpenseEl.textContent = total.toLocaleString("id-ID");
+    }
+
+    container.addEventListener("input", e => {
+      if (e.target.classList.contains("expense")) {
+        saveData();
+      }
+    });
+
+    // Reset data
+    resetBtn.addEventListener("click", () => {
+      if (confirm("Yakin mau reset semua jadwal dan pengeluaran?")) {
+        localStorage.removeItem("scheduleData");
+        document.querySelectorAll(".status").forEach(el => el.textContent = "⬜");
+        document.querySelectorAll(".expense").forEach(el => el.value = 0);
+        calculateTotal();
+      }
+    });
+
+    // Initial total
+    calculateTotal();
+  </script>
+</body>
+</html>
